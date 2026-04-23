@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nick Gonzalez — APM Transition Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f0e;
+    --surface: #141714;
+    --surface2: #1c201c;
+    --border: #2a2f2a;
+    --border2: #363d36;
+    --green: #4dff91;
+    --green-dim: #1a3d28;
+    --green-mid: #2a6644;
+    --amber: #f5c842;
+    --amber-dim: #2d2410;
+    --blue: #5bc4f5;
+    --blue-dim: #0d2535;
+    --purple: #b8a4f8;
+    --purple-dim: #1e1a35;
+    --coral: #ff7c5c;
+    --coral-dim: #2d1610;
+    --text: #e8ede8;
+    --text2: #8a9a8a;
+    --text3: #4a5a4a;
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-left h1 {
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .header-left p {
+    font-size: 0.7rem;
+    color: var(--text3);
+    margin-top: 6px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    text-align: right;
+  }
+
+  .day-counter {
+    font-family: var(--display);
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--green);
+    line-height: 1;
+  }
+
+  .day-label {
+    font-size: 0.65rem;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.125rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .metric-card.g::before { background: var(--green); }
+  .metric-card.a::before { background: var(--amber); }
+  .metric-card.b::before { background: var(--blue); }
+  .metric-card.p::before { background: var(--purple); }
+  .metric-card.c::before { background: var(--coral); }
+
+  .metric-val {
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .metric-card.g .metric-val { color: var(--green); }
+  .metric-card.a .metric-val { color: var(--amber); }
+  .metric-card.b .metric-val { color: var(--blue); }
+  .metric-card.p .metric-val { color: var(--purple); }
+  .metric-card.c .metric-val { color: var(--coral); }
+
+  .metric-lbl {
+    font-size: 0.62rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: var(--display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .panel-badge {
+    font-size: 0.62rem;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .phase-label {
+    padding: 0.5rem 1.25rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .task-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .task-row:last-child { border-bottom: none; }
+  .task-row:hover { background: var(--surface2); }
+  .task-row.completed { opacity: 0.45; }
+
+  .task-check {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .task-row.completed .task-check {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .task-check svg { display: none; }
+  .task-row.completed .task-check svg { display: block; }
+
+  .task-content { flex: 1; min-width: 0; }
+
+  .task-day {
+    font-size: 0.6rem;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .task-name {
+    font-size: 0.78rem;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .task-row.completed .task-name { color: var(--text3); text-decoration: line-through; }
+
+  .task-tag {
+    font-size: 0.58rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .tag-g { background: var(--green-dim); color: var(--green); }
+  .tag-a { background: var(--amber-dim); color: var(--amber); }
+  .tag-b { background: var(--blue-dim); color: var(--blue); }
+  .tag-p { background: var(--purple-dim); color: var(--purple); }
+  .tag-c { background: var(--coral-dim); color: var(--coral); }
+
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 1.25rem 1rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 3px;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .job-log {
+    padding: 1rem 1.25rem;
+  }
+
+  .log-input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .log-input-row input, .log-input-row select {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 7px 10px;
+    outline: none;
+    width: 100%;
+  }
+
+  .log-input-row input:focus, .log-input-row select:focus {
+    border-color: var(--green);
+  }
+
+  .log-input-row select option { background: var(--surface); }
+
+  .add-btn {
+    background: var(--green);
+    color: var(--bg);
+    border: none;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 7px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+
+  .add-btn:hover { opacity: 0.85; }
+
+  .app-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .app-list::-webkit-scrollbar { width: 4px; }
+  .app-list::-webkit-scrollbar-track { background: transparent; }
+  .app-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .app-entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.72rem;
+  }
+
+  .app-entry:last-child { border-bottom: none; }
+
+  .app-firm { flex: 1; color: var(--text); }
+  .app-date { color: var(--text3); font-size: 0.65rem; }
+
+  .app-status {
+    font-size: 0.6rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .status-applied { background: var(--blue-dim); color: var(--blue); }
+  .status-outreach { background: var(--purple-dim); color: var(--purple); }
+  .status-interview { background: var(--amber-dim); color: var(--amber); }
+  .status-offer { background: var(--green-dim); color: var(--green); }
+  .status-rejected { background: var(--coral-dim); color: var(--coral); }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 0 4px;
+    transition: color 0.15s;
+  }
+  .delete-btn:hover { color: var(--coral); }
+
+  .cred-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 1rem 1.25rem;
+  }
+
+  .cred-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.875rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .cred-card.earned { border-color: var(--green); }
+  .cred-card:hover { border-color: var(--border2); }
+  .cred-card.earned:hover { border-color: var(--green); }
+
+  .cred-name {
+    font-family: var(--display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .cred-status {
+    font-size: 0.62rem;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+  }
+
+  .cred-card.earned .cred-status { color: var(--green); }
+
+  .cred-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border2);
+    display: inline-block;
+    margin-right: 6px;
+    transition: background 0.2s;
+  }
+
+  .cred-card.earned .cred-dot { background: var(--green); }
+
+  .stats-mini {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 1rem 1.25rem;
+  }
+
+  .stat-mini {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .stat-mini-val {
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .stat-mini-lbl {
+    font-size: 0.58rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+
+  .full-width { grid-column: 1 / -1; }
+
+  .scrollable-panel { max-height: 420px; overflow-y: auto; }
+  .scrollable-panel::-webkit-scrollbar { width: 3px; }
+  .scrollable-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .note-area {
+    padding: 1rem 1.25rem;
+  }
+
+  .note-area textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 10px 12px;
+    resize: vertical;
+    min-height: 80px;
+    outline: none;
+    line-height: 1.6;
+  }
+
+  .note-area textarea:focus { border-color: var(--green); }
+
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 1.25rem;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .app-entry { animation: fadeIn 0.2s ease; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>APM Transition</h1>
+    <p>Nick Gonzalez &mdash; South Florida GC Campaign</p>
+  </div>
+  <div class="header-right">
+    <div class="day-counter" id="day-counter">1</div>
+    <div class="day-label">Day of campaign</div>
+  </div>
+</div>
+
+<div class="metrics-row">
+  <div class="metric-card g">
+    <div class="metric-val" id="m-days-done">0</div>
+    <div class="metric-lbl">Days complete</div>
+  </div>
+  <div class="metric-card a">
+    <div class="metric-val" id="m-apps">0</div>
+    <div class="metric-lbl">Applications sent</div>
+  </div>
+  <div class="metric-card b">
+    <div class="metric-val" id="m-interviews">0</div>
+    <div class="metric-lbl">Interviews</div>
+  </div>
+  <div class="metric-card p">
+    <div class="metric-val" id="m-creds">0</div>
+    <div class="metric-lbl">Credentials earned</div>
+  </div>
+  <div class="metric-card c">
+    <div class="metric-val" id="m-network">0</div>
+    <div class="metric-lbl">Network contacts</div>
+  </div>
+</div>
+
+<div class="columns">
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">21-Day Learning Plan</span>
+      <span class="panel-badge tag-g" id="plan-pct">0% done</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="plan-bar" style="width:0%"></div></div>
+    <div class="scrollable-panel" id="task-list"></div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Credentials</span>
+        <span class="panel-badge tag-p" id="cred-pct">0 / 4</span>
+      </div>
+      <div class="cred-grid" id="cred-grid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Application Tracker</span>
+        <span class="panel-badge tag-a" id="app-count">0 firms</span>
+      </div>
+      <div class="job-log">
+        <div class="log-input-row">
+          <input type="text" id="firm-input" placeholder="Firm name (e.g. Moss)" />
+          <select id="status-input">
+            <option value="applied">Applied</option>
+            <option value="outreach">Outreach</option>
+            <option value="interview">Interview</option>
+            <option value="offer">Offer</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button class="add-btn" onclick="addApp()">+ Add</button>
+        </div>
+        <div class="app-list" id="app-list"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Activity Log</span>
+      </div>
+      <div class="stats-mini">
+        <div class="stat-mini">
+          <div class="stat-mini-val" id="s-outreach">0</div>
+          <div class="stat-mini-lbl">Outreach msgs</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-val" id="s-info">0</div>
+          <div class="stat-mini-lbl">Info interviews</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-val" id="s-events">0</div>
+          <div class="stat-mini-lbl">Events attended</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+      <div class="job-log" style="padding-top:0.875rem;">
+        <div class="log-input-row" style="grid-template-columns:1fr 1fr auto;">
+          <select id="activity-type" style="font-size:0.7rem;">
+            <option value="outreach">Outreach message</option>
+            <option value="info">Info interview</option>
+            <option value="event">Event attended</option>
+          </select>
+          <input type="number" id="activity-count" placeholder="Count" min="1" value="1" />
+          <button class="add-btn" onclick="logActivity()">Log</button>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+      <div class="note-area">
+        <textarea id="notes" placeholder="Today's notes, follow-ups, wins..." onchange="saveNotes()"></textarea>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const TASKS = [
+  { day: 1, phase: "Week 1 — Foundation", name: "Read The Lean Builder ch.1–8 + LCI YouTube series + write biotech mapping note", tag: "g", tagLabel: "free" },
+  { day: 2, phase: null, name: "Finish The Lean Builder + LCI Last Planner guide + sketch pull plan from PanGIA project", tag: "g", tagLabel: "free" },
+  { day: 3, phase: null, name: "Read Lineal Takt Planning Guide + build takt Excel model (3 trades, 8 floors, 4 zones)", tag: "g", tagLabel: "free" },
+  { day: 4, phase: null, name: "Procore Certification — complete all PM and scheduling paths + publish badge to LinkedIn", tag: "g", tagLabel: "credential" },
+  { day: 5, phase: null, name: "Update resume + LinkedIn headline + enroll OSHA 30 + apply to Moss, Stiles, Kaufman Lynn", tag: "p", tagLabel: "active" },
+  { day: 6, phase: null, name: "OSHA 30 block 1 (10 hrs) + send 5 LinkedIn outreach messages to APMs at target firms", tag: "a", tagLabel: "$180" },
+  { day: 7, phase: null, name: "OSHA 30 block 2 (10 hrs) + apply to Robins & Morton, Hedrick Brothers, Turner", tag: "a", tagLabel: "push" },
+  { day: 8, phase: "Week 2 — Credentials + networking", name: "Finish OSHA 30 + update LinkedIn + join LCI Florida CoP + begin LEED GA prep", tag: "g", tagLabel: "credential" },
+  { day: 9, phase: null, name: "LCI Last Planner Practitioner — enroll and complete all coursework (6–8 hrs) + 2 hrs LEED", tag: "b", tagLabel: "high signal" },
+  { day: 10, phase: null, name: "4 hrs LEED study (energy, materials, IEQ) + 50 practice questions + write pull plan case study", tag: "a", tagLabel: "study" },
+  { day: 11, phase: null, name: "4 hrs LEED (integrative + innovation) + register ULI/NAIOP event + apply Gulf Bldg, Balfour, Ryan", tag: "p", tagLabel: "network prep" },
+  { day: 12, phase: null, name: "Two full LEED mock exams + review weak categories + rehearse lean/flow interview story (90 sec)", tag: "a", tagLabel: "almost there" },
+  { day: 13, phase: null, name: "Research + send 10 LinkedIn outreach messages to APMs + apply Stiles, CSCI, Straticon, Link", tag: "p", tagLabel: "network" },
+  { day: 14, phase: null, name: "Rest day — organize application tracker + light LEED review + follow-ups only", tag: "g", tagLabel: "recharge" },
+  { day: 15, phase: "Week 3 — Interview ready", name: "Construction drawings basics + CPM scheduling fundamentals + Primavera P6 or Smartsheet intro", tag: "b", tagLabel: "knowledge gap" },
+  { day: 16, phase: null, name: "LEED Green Associate exam — sit and pass + update LinkedIn same day", tag: "g", tagLabel: "credential" },
+  { day: 17, phase: null, name: "2 full mock interviews (record + review) + attend ULI/NAIOP/AGC event if available", tag: "p", tagLabel: "go time" },
+  { day: 18, phase: null, name: "Apply Tier 3 firms: MGM, Butters, Verdex, Beauchamp + refine cover letters (2 versions)", tag: "c", tagLabel: "full market" },
+  { day: 19, phase: null, name: "GMP / lump sum / cost-plus contracts + construction cost control + schedule of values (SOV)", tag: "b", tagLabel: "knowledge depth" },
+  { day: 20, phase: null, name: "3 full mock interviews (varied personas) + research 2 recent projects per Tier 1 firm", tag: "p", tagLabel: "final prep" },
+  { day: 21, phase: null, name: "Go live — 4 credentials on resume, set daily cadence: apply 2hr / follow-up 1hr / network 1hr", tag: "g", tagLabel: "operational" },
+];
+
+const CREDS = [
+  { id: "procore", name: "Procore Certified", sub: "Free · learn.procore.com" },
+  { id: "osha", name: "OSHA 30-Hour", sub: "~$180 · 360training.com" },
+  { id: "leed", name: "LEED Green Associate", sub: "~$250 · usgbc.org" },
+  { id: "lci", name: "LCI Last Planner", sub: "lci.org membership" },
+];
+
+function getState() {
+  try { return JSON.parse(localStorage.getItem('apm_dash') || '{}'); } catch { return {}; }
+}
+
+function saveState(s) {
+  try { localStorage.setItem('apm_dash', JSON.stringify(s)); } catch {}
+}
+
+let state = getState();
+if (!state.tasks) state.tasks = {};
+if (!state.creds) state.creds = {};
+if (!state.apps) state.apps = [];
+if (!state.activity) state.activity = { outreach: 0, info: 0, events: 0 };
+if (!state.notes) state.notes = '';
+if (!state.startDate) { state.startDate = new Date().toISOString().split('T')[0]; saveState(state); }
+
+function renderTasks() {
+  const list = document.getElementById('task-list');
+  list.innerHTML = '';
+  let currentPhase = null;
+  TASKS.forEach((t, i) => {
+    if (t.phase && t.phase !== currentPhase) {
+      currentPhase = t.phase;
+      const ph = document.createElement('div');
+      ph.className = 'phase-label';
+      ph.textContent = t.phase;
+      list.appendChild(ph);
+    }
+    const done = !!state.tasks[i];
+    const row = document.createElement('div');
+    row.className = 'task-row' + (done ? ' completed' : '');
+    row.innerHTML = `
+      <div class="task-check">
+        <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+          <path d="M1 4L3.5 6.5L9 1" stroke="#0d0f0e" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="task-content">
+        <div class="task-day">Day ${t.day}</div>
+        <div class="task-name">${t.name}</div>
+      </div>
+      <div class="task-tag tag-${t.tag}">${t.tagLabel}</div>
+    `;
+    row.onclick = () => {
+      state.tasks[i] = !state.tasks[i];
+      saveState(state);
+      renderAll();
+    };
+    list.appendChild(row);
+  });
+}
+
+function renderCreds() {
+  const grid = document.getElementById('cred-grid');
+  grid.innerHTML = '';
+  let earned = 0;
+  CREDS.forEach(c => {
+    const isEarned = !!state.creds[c.id];
+    if (isEarned) earned++;
+    const card = document.createElement('div');
+    card.className = 'cred-card' + (isEarned ? ' earned' : '');
+    card.innerHTML = `
+      <div class="cred-name"><span class="cred-dot"></span>${c.name}</div>
+      <div class="cred-status">${isEarned ? 'Earned' : c.sub}</div>
+    `;
+    card.onclick = () => {
+      state.creds[c.id] = !state.creds[c.id];
+      saveState(state);
+      renderAll();
+    };
+    grid.appendChild(card);
+  });
+  document.getElementById('cred-pct').textContent = earned + ' / 4';
+  document.getElementById('m-creds').textContent = earned;
+}
+
+function renderApps() {
+  const list = document.getElementById('app-list');
+  list.innerHTML = '';
+  state.apps.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'app-entry';
+    const statuses = ['applied','outreach','interview','offer','rejected'];
+    const statusLabels = { applied: 'Applied', outreach: 'Outreach', interview: 'Interview', offer: 'Offer', rejected: 'No go' };
+    el.innerHTML = `
+      <div class="app-firm">${a.firm}</div>
+      <div class="app-date">${a.date}</div>
+      <div class="app-status status-${a.status}" onclick="cycleStatus(${i})">${statusLabels[a.status]}</div>
+      <button class="delete-btn" onclick="deleteApp(${i})">×</button>
+    `;
+    list.appendChild(el);
+  });
+  const total = state.apps.length;
+  const interviews = state.apps.filter(a => a.status === 'interview' || a.status === 'offer').length;
+  document.getElementById('app-count').textContent = total + ' firms';
+  document.getElementById('m-apps').textContent = total;
+  document.getElementById('m-interviews').textContent = interviews;
+}
+
+function cycleStatus(i) {
+  const cycle = ['applied','outreach','interview','offer','rejected'];
+  const cur = cycle.indexOf(state.apps[i].status);
+  state.apps[i].status = cycle[(cur + 1) % cycle.length];
+  saveState(state);
+  renderApps();
+}
+
+function deleteApp(i) {
+  state.apps.splice(i, 1);
+  saveState(state);
+  renderApps();
+}
+
+function addApp() {
+  const firm = document.getElementById('firm-input').value.trim();
+  const status = document.getElementById('status-input').value;
+  if (!firm) return;
+  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  state.apps.unshift({ firm, status, date: today });
+  saveState(state);
+  document.getElementById('firm-input').value = '';
+  renderApps();
+}
+
+function logActivity() {
+  const type = document.getElementById('activity-type').value;
+  const count = parseInt(document.getElementById('activity-count').value) || 1;
+  state.activity[type] = (state.activity[type] || 0) + count;
+  saveState(state);
+  renderActivity();
+}
+
+function renderActivity() {
+  document.getElementById('s-outreach').textContent = state.activity.outreach || 0;
+  document.getElementById('s-info').textContent = state.activity.info || 0;
+  document.getElementById('s-events').textContent = state.activity.events || 0;
+  const total = (state.activity.outreach || 0) + (state.activity.info || 0) + (state.activity.events || 0);
+  document.getElementById('m-network').textContent = total;
+}
+
+function saveNotes() {
+  state.notes = document.getElementById('notes').value;
+  saveState(state);
+}
+
+function updateDayCounter() {
+  const start = new Date(state.startDate);
+  const now = new Date();
+  const diff = Math.floor((now - start) / 86400000) + 1;
+  document.getElementById('day-counter').textContent = Math.max(1, diff);
+}
+
+function updatePlanMetrics() {
+  const done = Object.values(state.tasks).filter(Boolean).length;
+  const pct = Math.round((done / TASKS.length) * 100);
+  document.getElementById('plan-pct').textContent = pct + '% done';
+  document.getElementById('plan-bar').style.width = pct + '%';
+  document.getElementById('m-days-done').textContent = done;
+}
+
+function renderAll() {
+  renderTasks();
+  renderCreds();
+  renderApps();
+  renderActivity();
+  updateDayCounter();
+  updatePlanMetrics();
+  document.getElementById('notes').value = state.notes || '';
+}
+
+document.getElementById('firm-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addApp();
+});
+
+renderAll();
+</script>
+</body>
+</html>
