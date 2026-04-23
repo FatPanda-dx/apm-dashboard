@@ -484,9 +484,10 @@
     <h1>APM Transition</h1>
     <p>Nick Gonzalez &mdash; South Florida GC Campaign</p>
   </div>
-  <div class="header-right">
+  <div class="header-right" style="text-align:right;">
     <div class="day-counter" id="day-counter">1</div>
     <div class="day-label">Day of campaign</div>
+    <div id="sync-status" style="font-size:0.6rem;color:var(--text3);margin-top:6px;letter-spacing:0.08em;">initializing...</div>
   </div>
 </div>
 
@@ -626,21 +627,106 @@ const CREDS = [
   { id: "lci", name: "LCI Last Planner", sub: "lci.org membership" },
 ];
 
-function getState() {
+const JSONBIN_KEY = '$2a$10$cdLSwpsvSqPYGgQAyaREGO3YTC4Ozlnh4Ed9bjQ6FcMDztuZ3VevO';
+const JSONBIN_URL = 'https://api.jsonbin.io/v3/b';
+let BIN_ID = localStorage.getItem('apm_bin_id') || null;
+let syncTimer = null;
+let syncing = false;
+
+function showSyncStatus(msg, color) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = color || 'var(--text3)';
+}
+
+async function loadFromCloud() {
+  if (!BIN_ID) return null;
+  try {
+    showSyncStatus('syncing...', 'var(--amber)');
+    const res = await fetch(`${JSONBIN_URL}/${BIN_ID}/latest`, {
+      headers: { 'X-Master-Key': JSONBIN_KEY }
+    });
+    if (!res.ok) throw new Error('load failed');
+    const data = await res.json();
+    showSyncStatus('synced', 'var(--green)');
+    return data.record;
+  } catch {
+    showSyncStatus('offline', 'var(--coral)');
+    return null;
+  }
+}
+
+async function saveToCloud(s) {
+  try {
+    syncing = true;
+    showSyncStatus('saving...', 'var(--amber)');
+    if (!BIN_ID) {
+      const res = await fetch(JSONBIN_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': JSONBIN_KEY,
+          'X-Bin-Name': 'apm-dashboard'
+        },
+        body: JSON.stringify(s)
+      });
+      if (!res.ok) throw new Error('create failed');
+      const data = await res.json();
+      BIN_ID = data.metadata.id;
+      localStorage.setItem('apm_bin_id', BIN_ID);
+    } else {
+      const res = await fetch(`${JSONBIN_URL}/${BIN_ID}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': JSONBIN_KEY
+        },
+        body: JSON.stringify(s)
+      });
+      if (!res.ok) throw new Error('save failed');
+    }
+    localStorage.setItem('apm_dash', JSON.stringify(s));
+    showSyncStatus('saved ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), 'var(--green)');
+  } catch {
+    localStorage.setItem('apm_dash', JSON.stringify(s));
+    showSyncStatus('saved locally', 'var(--text3)');
+  } finally {
+    syncing = false;
+  }
+}
+
+function getLocalState() {
   try { return JSON.parse(localStorage.getItem('apm_dash') || '{}'); } catch { return {}; }
 }
 
 function saveState(s) {
-  try { localStorage.setItem('apm_dash', JSON.stringify(s)); } catch {}
+  localStorage.setItem('apm_dash', JSON.stringify(s));
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => saveToCloud(s), 800);
 }
 
-let state = getState();
+let state = getLocalState();
 if (!state.tasks) state.tasks = {};
 if (!state.creds) state.creds = {};
 if (!state.apps) state.apps = [];
 if (!state.activity) state.activity = { outreach: 0, info: 0, events: 0 };
 if (!state.notes) state.notes = '';
-if (!state.startDate) { state.startDate = new Date().toISOString().split('T')[0]; saveState(state); }
+if (!state.startDate) { state.startDate = new Date().toISOString().split('T')[0]; }
+
+async function initSync() {
+  const cloud = await loadFromCloud();
+  if (cloud && cloud.startDate) {
+    state = cloud;
+    if (!state.tasks) state.tasks = {};
+    if (!state.creds) state.creds = {};
+    if (!state.apps) state.apps = [];
+    if (!state.activity) state.activity = { outreach: 0, info: 0, events: 0 };
+    if (!state.notes) state.notes = '';
+    localStorage.setItem('apm_dash', JSON.stringify(state));
+    renderAll();
+  }
+}
 
 function renderTasks() {
   const list = document.getElementById('task-list');
@@ -801,6 +887,7 @@ document.getElementById('firm-input').addEventListener('keydown', e => {
 });
 
 renderAll();
+initSync();
 </script>
 </body>
 </html>
